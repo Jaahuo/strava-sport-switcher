@@ -1,0 +1,10 @@
+{
+  "name": "strava-sport-switcher",
+  "private": true,
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "happy-dom": "^20.10.2"
+  }
+}
