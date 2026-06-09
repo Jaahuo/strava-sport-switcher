@@ -34,6 +34,11 @@ reload (↻) button on the extension card.
   editor/spinner, then re-renders with the new sport.
 - Picking the current sport again is a no-op.
 - Errors surface through Strava's own quick-edit error message.
+- **Bulk edit:** tick the checkboxes of the activities to change (header
+  checkbox selects the whole page), pick a sport in the bar above the table,
+  click **Apply to N selected**. Rows are saved one at a time — the next save
+  starts only after the previous one is confirmed. Failed rows stay checked
+  for retry; results are summarized in the bar.
 
 ## How it works
 

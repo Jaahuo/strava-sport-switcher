@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Strava Sport Switcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Change an activity's sport directly from the My Activities table.",
   "content_scripts": [
     {

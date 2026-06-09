@@ -4,3 +4,22 @@ tr.training-activity-row td.col-type .sss-picker {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+td.sss-select-col,
+th.sss-select-col {
+  width: 28px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.sss-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.sss-bulk-bar select {
+  font: inherit;
+  max-width: 220px;
+}
