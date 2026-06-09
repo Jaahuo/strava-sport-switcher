@@ -13,6 +13,8 @@ const QUICK_EDIT_SELECTOR = 'button.quick-edit';
 const SAVE_BUTTON_SELECTOR = 'td.edit-col button[type="submit"]';
 const BUSY_CELL_SELECTOR = 'td.edit-col, td.updating-col';
 const ERROR_MESSAGE_SELECTOR = 'td.edit-col .message.error';
+const TABLE_SELECTOR = 'table#search-results';
+const RESULTS_SUMMARY_SELECTOR = '.results-summary';
 
 // Sport options from the row's (hidden) quick-edit form.
 function getSportOptions(row) {
@@ -56,6 +58,90 @@ function getRowSport(row) {
   return options ? getCurrentSport(row, options) : null;
 }
 
+let applying = false;
+
+function injectCheckbox(row) {
+  if (row.querySelector('td.sss-select-col')) return;
+  const td = document.createElement('td');
+  td.className = 'sss-select-col';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'sss-select';
+  td.append(checkbox);
+  row.prepend(td);
+}
+
+function injectHeader(table) {
+  const headRow = table.querySelector('thead tr');
+  if (!headRow || headRow.querySelector('th.sss-select-col')) return;
+  const th = document.createElement('th');
+  th.className = 'sss-select-col';
+  const checkbox = document.createElement('input');
+  checkbox.type = 'checkbox';
+  checkbox.className = 'sss-select-all';
+  checkbox.title = 'Select all on this page';
+  checkbox.addEventListener('change', () => {
+    for (const box of document.querySelectorAll(`${ROW_SELECTOR} input.sss-select`)) {
+      box.checked = checkbox.checked;
+    }
+    updateBulkBar();
+  });
+  th.append(checkbox);
+  headRow.prepend(th);
+}
+
+function getSelectedRows() {
+  return Array.from(
+    document.querySelectorAll(`${ROW_SELECTOR} input.sss-select:checked`)
+  ).map((box) => box.closest('tr'));
+}
+
+function ensureBulkBar() {
+  if (document.querySelector('.sss-bulk-bar')) return;
+  const summary = document.querySelector(RESULTS_SUMMARY_SELECTOR);
+  const firstRow = document.querySelector(ROW_SELECTOR);
+  if (!summary || !firstRow) return;
+  const options = getSportOptions(firstRow);
+  if (!options || options.length === 0) return;
+
+  const bar = document.createElement('div');
+  bar.className = 'sss-bulk-bar';
+
+  const label = document.createElement('span');
+  label.textContent = 'Set sport:';
+
+  const select = document.createElement('select');
+  select.className = 'sss-bulk-sport';
+  for (const opt of options) {
+    const option = document.createElement('option');
+    option.value = opt.value;
+    option.textContent = opt.label;
+    select.append(option);
+  }
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'sss-bulk-apply btn btn-sm btn-default';
+  button.textContent = 'Apply to 0 selected';
+  button.disabled = true;
+  button.addEventListener('click', () => applyBulk(select.value));
+
+  const status = document.createElement('span');
+  status.className = 'sss-bulk-status';
+
+  bar.append(label, select, button, status);
+  summary.insertAdjacentElement('afterend', bar);
+}
+
+function updateBulkBar() {
+  const bar = document.querySelector('.sss-bulk-bar');
+  if (!bar) return;
+  const count = getSelectedRows().length;
+  const button = bar.querySelector('button.sss-bulk-apply');
+  button.textContent = `Apply to ${count} selected`;
+  button.disabled = count === 0 || applying;
+}
+
 function applySport(row, value) {
   const quickEdit = row.querySelector(QUICK_EDIT_SELECTOR);
   const sportSelect = row.querySelector(SPORT_SELECT_SELECTOR);
@@ -97,25 +183,37 @@ function convertCell(cell, row) {
   cell.replaceChildren(select);
 }
 
-function convertAll() {
+async function applyBulk(value) {} // replaced by the sequential apply loop
+
+function enhanceAll() {
   for (const row of document.querySelectorAll(ROW_SELECTOR)) {
+    injectCheckbox(row);
     const cell = row.querySelector(SPORT_CELL_SELECTOR);
     if (cell) convertCell(cell, row);
   }
+  const table = document.querySelector(TABLE_SELECTOR);
+  if (table) injectHeader(table);
+  ensureBulkBar();
+  updateBulkBar();
 }
 
 function init() {
-  convertAll();
+  enhanceAll();
+  document.addEventListener('change', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.classList.contains('sss-select')) {
+      updateBulkBar();
+    }
+  });
   // The table re-renders on load (XHR), pagination, filtering, and after each
-  // save (Strava rewrites the cell text, wiping our select) — re-convert,
-  // coalesced to one pass per frame. convertCell is idempotent.
+  // save (Strava rewrites row content, wiping our elements) — re-enhance,
+  // coalesced to one pass per frame. All injections are idempotent.
   let scheduled = false;
   const observer = new MutationObserver(() => {
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      convertAll();
+      enhanceAll();
     });
   });
   observer.observe(document.body, { childList: true, subtree: true, characterData: true });
