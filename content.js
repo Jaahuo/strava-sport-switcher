@@ -183,7 +183,71 @@ function convertCell(cell, row) {
   cell.replaceChildren(select);
 }
 
-async function applyBulk(value) {} // replaced by the sequential apply loop
+const ROW_TIMEOUT_MS = 15000;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Resolve when the row's save settles: editor/spinner gone (ok), Strava
+// error visible (failed), or timeout. A row detached by a full re-render
+// counts as saved.
+async function waitForSave(row, timeoutMs) {
+  const start = Date.now();
+  while (!isRowBusy(row)) {
+    if (!row.isConnected) return { ok: true };
+    if (Date.now() - start > 2000) return { ok: true }; // save never started visibly
+    await sleep(50);
+  }
+  for (;;) {
+    if (!row.isConnected) return { ok: true };
+    if (hasRowError(row)) return { ok: false, reason: 'quick-edit error' };
+    if (!isRowBusy(row)) return { ok: true };
+    if (Date.now() - start > timeoutMs) return { ok: false, reason: 'timeout' };
+    await sleep(250);
+  }
+}
+
+// Strictly sequential: ActivityListView is initialized with editAll: false
+// (one editor at a time), and one-at-a-time is the rate limit — the next
+// save starts only after the previous one settles.
+async function applyBulk(value) {
+  if (applying) return;
+  const bar = document.querySelector('.sss-bulk-bar');
+  const status = bar.querySelector('.sss-bulk-status');
+  const rows = getSelectedRows();
+  if (rows.length === 0) return;
+
+  applying = true;
+  updateBulkBar();
+  let changed = 0;
+  let failed = 0;
+  let skipped = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    status.textContent = `Applying ${i + 1}/${rows.length}…`;
+    if (getRowSport(row) === value) {
+      skipped += 1;
+      const box = row.querySelector('input.sss-select');
+      if (box) box.checked = false;
+      continue;
+    }
+    applySport(row, value);
+    const result = await waitForSave(row, ROW_TIMEOUT_MS);
+    if (result.ok) {
+      changed += 1; // successful save re-renders the row, clearing its checkbox
+    } else {
+      failed += 1; // failed row keeps its checkbox for retry
+      console.error(`SSS: bulk apply failed (${result.reason})`, row);
+    }
+  }
+
+  status.textContent =
+    `Done: ${changed} changed, ${failed} failed` + (skipped ? `, ${skipped} skipped` : '');
+  applying = false;
+  updateBulkBar();
+}
 
 function enhanceAll() {
   for (const row of document.querySelectorAll(ROW_SELECTOR)) {
