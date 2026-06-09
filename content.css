@@ -1,19 +1,8 @@
-.sss-loading {
-  opacity: 0.5;
-  cursor: progress;
+tr.training-activity-row td.col-type {
+  cursor: pointer;
 }
 
 .sss-picker {
   font: inherit;
   max-width: 160px;
-}
-
-td.sss-success {
-  background-color: #d4edda !important;
-  transition: background-color 0.3s;
-}
-
-td.sss-error {
-  background-color: #f8d7da !important;
-  transition: background-color 0.3s;
 }

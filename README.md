@@ -13,17 +13,19 @@ change is saved to Strava automatically — no edit page round-trip.
 
 ## Usage
 
-- Click a Sport cell → dropdown appears (brief loading dim while the
-  activity's edit form is fetched).
-- Pick a sport → saved; cell flashes green and shows the new sport name.
-- Esc or clicking elsewhere cancels.
-- Red flash = save failed; original value restored, details in DevTools console.
+- Click a Sport cell → dropdown appears with the current sport preselected.
+- Pick a sport → saved via Strava's own quick-edit; the row briefly shows
+  Strava's editor/spinner, then re-renders with the new sport.
+- Esc or clicking elsewhere cancels. Picking the current sport again is a no-op.
+- Errors surface through Strava's own quick-edit error message.
 
 ## How it works
 
-Clicking fetches `/activities/{id}/edit`, parses the real Rails form (CSRF
-token, all fields, sport options), then re-POSTs the full form with only the
-sport field changed. Other fields (name, description, gear…) are preserved.
+Each row on the page already contains Strava's hidden quick-edit form. The
+extension reads the sport options from it, shows a minimal dropdown in the
+Sport cell, and on pick drives Strava's own editor: open quick-edit, set the
+sport select, click Save. Strava's JS handles the request, CSRF, and row
+update — other fields (name, description, gear…) are untouched.
 
 ## Development
 
