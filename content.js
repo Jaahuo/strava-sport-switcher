@@ -49,20 +49,12 @@ function applySport(row, value) {
   });
 }
 
-function openPicker(cell, row) {
+// Replace the Sport cell's text with a permanently visible dropdown.
+function convertCell(cell, row) {
+  if (cell.querySelector('select.sss-picker')) return;
   const options = getSportOptions(row);
-  if (!options || options.length === 0) {
-    console.error('SSS: no sport options in row', row);
-    return;
-  }
+  if (!options || options.length === 0) return;
   const current = getCurrentSport(row, options);
-
-  cell.dataset.sssOpen = '1';
-  const original = Array.from(cell.childNodes);
-  const restore = () => {
-    cell.replaceChildren(...original);
-    delete cell.dataset.sssOpen;
-  };
 
   const select = document.createElement('select');
   select.className = 'sss-picker';
@@ -73,45 +65,35 @@ function openPicker(cell, row) {
     if (opt.value === current) option.selected = true;
     select.append(option);
   }
-
-  let done = false;
-  select.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      done = true;
-      restore();
-    }
-  });
-  select.addEventListener('blur', () => {
-    if (!done) {
-      done = true;
-      restore();
-    }
-  });
   select.addEventListener('change', () => {
-    done = true;
-    const value = select.value;
-    restore();
-    if (value !== current) applySport(row, value);
+    if (select.value !== current) applySport(row, select.value);
   });
 
   cell.replaceChildren(select);
-  select.focus();
 }
 
-// The table re-renders on pagination/filtering, so delegate on document.
-// Capture phase beats Strava's own handlers.
-function onClick(e) {
-  const cell = e.target.closest('td');
-  if (!cell || !cell.matches(SPORT_CELL_SELECTOR) || cell.dataset.sssOpen) return;
-  const row = cell.closest(ROW_SELECTOR);
-  if (!row) return;
-  e.preventDefault();
-  e.stopPropagation();
-  openPicker(cell, row);
+function convertAll() {
+  for (const row of document.querySelectorAll(ROW_SELECTOR)) {
+    const cell = row.querySelector(SPORT_CELL_SELECTOR);
+    if (cell) convertCell(cell, row);
+  }
 }
 
 function init() {
-  document.addEventListener('click', onClick, true);
+  convertAll();
+  // The table re-renders on load (XHR), pagination, filtering, and after each
+  // save (Strava rewrites the cell text, wiping our select) — re-convert,
+  // coalesced to one pass per frame. convertCell is idempotent.
+  let scheduled = false;
+  const observer = new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      convertAll();
+    });
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 
 if (typeof module !== 'undefined' && module.exports) {

@@ -1,8 +1,6 @@
-tr.training-activity-row td.col-type {
-  cursor: pointer;
-}
-
-.sss-picker {
+tr.training-activity-row td.col-type .sss-picker {
   font: inherit;
-  max-width: 160px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }

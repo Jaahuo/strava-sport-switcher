@@ -13,10 +13,10 @@ change is saved to Strava automatically — no edit page round-trip.
 
 ## Usage
 
-- Click a Sport cell → dropdown appears with the current sport preselected.
+- Every Sport cell is a dropdown with the current sport selected.
 - Pick a sport → saved via Strava's own quick-edit; the row briefly shows
   Strava's editor/spinner, then re-renders with the new sport.
-- Esc or clicking elsewhere cancels. Picking the current sport again is a no-op.
+- Picking the current sport again is a no-op.
 - Errors surface through Strava's own quick-edit error message.
 
 ## How it works
