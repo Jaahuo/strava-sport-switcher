@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Strava Sport Switcher",
+  "version": "0.1.0",
+  "description": "Change an activity's sport directly from the My Activities table.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.strava.com/athlete/training*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

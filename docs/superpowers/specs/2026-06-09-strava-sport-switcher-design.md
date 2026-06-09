@@ -19,21 +19,19 @@ Browser extension (Edge/Chrome) for `https://www.strava.com/athlete/training`. C
 2. Clicking a Sport cell swaps the cell content for a native `<select>` listing all sports, with the activity's current sport preselected. Escape or blur cancels and restores the original cell content.
 3. Choosing a sport triggers the save. On success the cell shows the new sport name with a brief green flash. On failure the old value is restored with a red flash and the error is logged to the console.
 
-## Save mechanism (hybrid form replay)
+## Save mechanism (drive built-in quick-edit) — revised 2026-06-09 after real-markup review
 
-1. Extract the activity id from the row's `/activities/{id}` link.
-2. `GET /activities/{id}/edit`, parse the returned HTML form:
-   - `authenticity_token` (Rails CSRF)
-   - all form fields (so unrelated fields like name/description are preserved)
-   - the sport `<select>` options (canonical sport list and values)
-3. Cache the sport options in memory after the first fetch; subsequent clicks open the dropdown instantly.
-4. Build `FormData` from all parsed fields, override the sport value, `POST` to the form's `action` URL. The hidden `_method=patch` field is included automatically because all fields are copied.
-5. Treat a 2xx response or redirect as success.
+Real training-page markup showed each row already contains Strava's hidden quick-edit form (`td.edit-col form` with `select[name="sport_type"]` and a Save button), opened by the row's `button.quick-edit`. The original plan (fetch + replay `/activities/{id}/edit`) was dropped in favor of driving this built-in editor — no fetch, no CSRF handling, no endpoint assumptions:
+
+1. Read sport options (value + label) from the row's hidden quick-edit `select[name="sport_type"]`.
+2. Resolve the current sport by matching the Sport cell's display label against option labels.
+3. On pick: restore the cell, click the row's `button.quick-edit` (Strava initializes the editor from the activity model), then on the next frame set the sport select, dispatch a bubbling `change` event, and click the editor's Save button.
+4. Strava's own JS performs the save, shows its spinner, re-renders the row on success, and shows its error message on failure. The editor row is briefly visible during the save.
 
 ## Error handling
 
-- Fetch failure, parse failure, or non-OK response: revert the cell to its previous value, flash red, `console.error` with details.
-- No automatic retry — clicking the cell again is the retry.
+- Missing quick-edit controls or sport options in a row: `console.error`, no action taken.
+- Save failures surface through Strava's own quick-edit error display. No extension-side retry — clicking the cell again is the retry.
 
 ## Files
 
