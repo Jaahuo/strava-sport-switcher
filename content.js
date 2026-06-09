@@ -11,6 +11,8 @@ const SPORT_CELL_SELECTOR = 'td.view-col.col-type';
 const SPORT_SELECT_SELECTOR = 'td.edit-col select[name="sport_type"]';
 const QUICK_EDIT_SELECTOR = 'button.quick-edit';
 const SAVE_BUTTON_SELECTOR = 'td.edit-col button[type="submit"]';
+const BUSY_CELL_SELECTOR = 'td.edit-col, td.updating-col';
+const ERROR_MESSAGE_SELECTOR = 'td.edit-col .message.error';
 
 // Sport options from the row's (hidden) quick-edit form.
 function getSportOptions(row) {
@@ -29,6 +31,29 @@ function getCurrentSport(row, options) {
   const label = cell ? cell.textContent.trim() : '';
   const match = options.find((o) => o.label === label);
   return match ? match.value : null;
+}
+
+// Quick-edit editor open or save in flight? Strava toggles these cells'
+// inline display styles.
+function isRowBusy(row) {
+  return Array.from(row.querySelectorAll(BUSY_CELL_SELECTOR)).some(
+    (cell) => cell.style.display !== 'none'
+  );
+}
+
+// Strava's quick-edit error message visible in the row?
+function hasRowError(row) {
+  const err = row.querySelector(ERROR_MESSAGE_SELECTOR);
+  return !!err && err.style.display !== 'none' && err.textContent.trim() !== '';
+}
+
+// Current sport value of a row, whether or not the cell has been converted
+// to a picker (after conversion the cell text is gone — read the picker).
+function getRowSport(row) {
+  const picker = row.querySelector(`${SPORT_CELL_SELECTOR} select.sss-picker`);
+  if (picker) return picker.value;
+  const options = getSportOptions(row);
+  return options ? getCurrentSport(row, options) : null;
 }
 
 function applySport(row, value) {
@@ -98,7 +123,7 @@ function init() {
 
 if (typeof module !== 'undefined' && module.exports) {
   // Test environment (bun test).
-  module.exports = { getSportOptions, getCurrentSport };
+  module.exports = { getSportOptions, getCurrentSport, isRowBusy, hasRowError, getRowSport };
 } else {
   init();
 }
